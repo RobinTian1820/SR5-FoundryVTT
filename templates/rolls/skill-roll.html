@@ -9,5 +9,15 @@
       {{/select}}
     </select>
   </div>
+  <div class="form-group">
+    <label>Limit</label>
+    <select name="attribute.limit">
+      {{#select attribute.limit}}
+      {{#each limits as |limit l|}}
+        <option value="{{l}}">{{toHeaderCase l}}</option>
+      {{/each}}
+      {{/select}}
+    </select>
+  </div>
 </form>
 
