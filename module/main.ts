@@ -1,18 +1,18 @@
 // Import Modules
-import { SR5ItemSheet } from './item/sheet.js';
-import { SR5ActorSheet } from './actor/sheet.js';
-import { SR5Actor } from './actor/entity.js';
-import { SR5Item } from './item/entity.js';
-import { SR5 } from './config.js';
-import { Helpers } from './helpers.js';
-import { registerSystemSettings } from './settings.js';
-import { preloadHandlebarsTemplates } from './templates.js';
-import { DiceSR } from './dice.js';
-import { preCombatUpdate, shadowrunCombatUpdate } from './combat.js';
-import { measureDistance } from './canvas.js';
-import * as chat from './chat.js';
-import * as migrations from './migration.js';
-import { OverwatchScoreTracker } from './apps/gmtools/OverwatchScoreTracker.js';
+import { SR5ItemSheet } from './item/sheet';
+import { SR5ActorSheet } from './actor/sheet';
+import { SR5Actor } from './actor/entity';
+import { SR5Item } from './item/entity';
+import { SR5 } from './config';
+import { Helpers } from './helpers';
+import { registerSystemSettings } from './settings';
+import { preloadHandlebarsTemplates } from './templates';
+import { DiceSR } from './dice';
+import { preCombatUpdate, shadowrunCombatUpdate } from './combat';
+import { measureDistance } from './canvas';
+import * as chat from './chat';
+import * as migrations from './migration';
+import { OverwatchScoreTracker } from './apps/gmtools/OverwatchScoreTracker';
 
 /* -------------------------------------------- */
 /*  Foundry VTT Initialization                  */
@@ -22,7 +22,7 @@ Hooks.once('init', function () {
     console.log('Loading Shadowrun 5e System');
 
     // Create a shadowrun5e namespace within the game global
-    game.shadowrun5e = {
+    game['shadowrun5e'] = {
         SR5Actor,
         DiceSR,
         SR5Item,
@@ -42,7 +42,7 @@ Hooks.once('init', function () {
     Items.registerSheet('shadowrun5e', SR5ItemSheet, { makeDefault: true });
 
     ['renderSR5ActorSheet', 'renderSR5ItemSheet'].forEach((s) => {
-        Hooks.on(s, (app, html, data) => Helpers.setupCustomCheckbox(app, html, data));
+        Hooks.on(s, (app, html, data) => Helpers.setupCustomCheckbox(app, html));
     });
 
     preloadHandlebarsTemplates();
@@ -51,10 +51,16 @@ Hooks.once('init', function () {
 });
 
 Hooks.on('canvasInit', function () {
+    // this does actually exist. Fix in types?
+    // @ts-ignore
     SquareGrid.prototype.measureDistance = measureDistance;
 });
 
 Hooks.on('ready', function () {
+    console.log(game.socket);
+
+    // this is correct, will need to be fixed in foundry types
+    // @ts-ignore
     game.socket.on('system.shadowrun5e', (data) => {
         if (game.user.isGM && data.gmCombatUpdate) {
             shadowrunCombatUpdate(data.gmCombatUpdate.changes, data.gmCombatUpdate.options);
@@ -78,7 +84,7 @@ Hooks.on('ready', function () {
 Hooks.on('preUpdateCombat', preCombatUpdate);
 Hooks.on('renderChatMessage', (app, html, data) => {
     if (!app.isRoll) SR5Item.chatListeners(html);
-    if (app.isRoll) chat.highlightSuccessFailure(app, html, data);
+    if (app.isRoll) chat.highlightSuccessFailure(app, html);
 });
 Hooks.on('getChatLogEntryContext', chat.addChatMessageContextOptions);
 
@@ -88,6 +94,7 @@ Hooks.on('getChatLogEntryContext', chat.addChatMessageContextOptions);
 
 Hooks.on('hotbarDrop', (bar, data, slot) => {
     if (data.type !== 'Item') return;
+
     createItemMacro(data.data, slot);
     return false;
 });
@@ -135,9 +142,9 @@ function compareVersion(v1, v2) {
  */
 async function createItemMacro(item, slot) {
     const command = `game.shadowrun5e.rollItemMacro("${item.name}");`;
-    let macro = game.macros.entities.find((m) => m.name === item.name && m.command === command);
+    let macro = game.macros.entities.find((m) => m.name === item.name);
     if (!macro) {
-        macro = await Macro.create(
+        macro = (await Macro.create(
             {
                 name: item.name,
                 type: 'script',
@@ -146,9 +153,9 @@ async function createItemMacro(item, slot) {
                 flags: { 'shadowrun5e.itemMacro': true },
             },
             { displaySheet: false }
-        );
+        )) as Macro;
     }
-    game.user.assignHotbarMacro(macro, slot);
+    if (macro) game.user.assignHotbarMacro(macro, slot);
 }
 
 /**
@@ -164,9 +171,11 @@ function rollItemMacro(itemName) {
     if (!actor) actor = game.actors.get(speaker.actor);
     const item = actor ? actor.items.find((i) => i.name === itemName) : null;
     if (!item)
-        return ui.notification.warn(
-            `Your controlled Actor does not have an item named ${itemName}`
-        );
+        { // @ts-ignore
+            return ui.notifications.warn(
+                        `Your controlled Actor does not have an item named ${itemName}`
+                    );
+        }
 
     return item.roll();
 }
