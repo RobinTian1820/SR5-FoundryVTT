@@ -1,7 +1,5 @@
 <div class="flexcol">
-    {{> "systems/shadowrun5e/dist/templates/common/HeaderBlock.html"
-            name=(localize "SR5.Attributes")
-    }}
+    {{> "systems/shadowrun5e/dist/templates/actor/parts/attributes/Limits.html" }}
     <div class="attributes">
         {{#each data.attributes as |attribute a|}} {{#unless attribute.hidden}}
             {{> "systems/shadowrun5e/dist/templates/actor/parts/attributes/Attribute.html"
